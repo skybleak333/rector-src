@@ -113,6 +113,10 @@ final class DecoratedNodes extends \ArrayObject implements \JsonSerializable
         $this->acceptArray([$this, 'run']);
         $nestedArrow = fn () => fn () => 1;
 
+        if ($done) {
+            include 'legacy.php';
+        }
+
         yield 'key' => function () {};
 
         return $byRef[5];

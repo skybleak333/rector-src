@@ -123,6 +123,11 @@ final class AttributeKey
     public const string LOOP_ASSIGNED_VARIABLE_NAMES = 'loop_assigned_variable_names';
 
     /**
+     * The if shares its variables with an included file, that can change them
+     */
+    public const string IS_IN_SCOPE_WITH_INCLUDE = 'is_in_scope_with_include';
+
+    /**
      * Variable assigns above the if in their order, with true for those in a branch that might not be run
      */
     public const string ASSIGNS_ABOVE_IF = 'assigns_above_if';

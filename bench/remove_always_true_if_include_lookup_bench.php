@@ -5,13 +5,13 @@ declare(strict_types=1);
 /**
  * Benchmark for RemoveAlwaysTrueIfConditionRector::refactor().
  *
- * Measures the lookup of an include in the scope of an always true condition. It runs only for
- * a condition with a variable in a file with an include, and searches it for the function around the if.
+ * Measures the check of an include in the scope of an always true condition. The ifs are marked
+ * by IncludeScopeNodeVisitor while the file is decorated, so the rule only reads an attribute.
  *
  * Four groups, each in own file with methods full of always true ifs:
  * - no variable:   the condition has no variable, the lookup is not needed
  * - variable:      the condition has a variable, no include in the file
- * - other include: the same with an include in another method, so the file is searched
+ * - other include: the same with an include in another method
  * - with include:  the same with an include in every method, the ifs must stay
  *
  * Run on both branches to compare:
