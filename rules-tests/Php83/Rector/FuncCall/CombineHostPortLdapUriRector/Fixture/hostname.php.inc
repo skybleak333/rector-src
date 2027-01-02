@@ -2,11 +2,11 @@
 
 namespace Rector\Tests\Php83\Rector\FuncCall\CombineHostPortLdapUriRector\Fixture;
 
-class DynamicValue
+class Hostname
 {
-    public function run($host, $port)
+    public function run()
     {
-        $ldapconn = ldap_connect($host, $port);
+        $ldapconn = ldap_connect('ldap.example.com', 389);
     }
 }
 
@@ -16,11 +16,11 @@ class DynamicValue
 
 namespace Rector\Tests\Php83\Rector\FuncCall\CombineHostPortLdapUriRector\Fixture;
 
-class DynamicValue
+class Hostname
 {
-    public function run($host, $port)
+    public function run()
     {
-        $ldapconn = ldap_connect("{$host}:{$port}");
+        $ldapconn = ldap_connect('ldap://ldap.example.com:389');
     }
 }
 

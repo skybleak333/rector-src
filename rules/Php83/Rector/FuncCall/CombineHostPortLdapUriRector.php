@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rector\Php83\Rector\FuncCall;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\InterpolatedStringPart;
@@ -77,14 +78,11 @@ CODE_SAMPLE
         $secondArg = $args[1]->value;
 
         if ($firstArg instanceof String_ && $secondArg instanceof Int_) {
-            $args[0]->value = new String_($firstArg->value . ':' . $secondArg->value);
-        } elseif ($this->exprAnalyzer->isDynamicExpr($firstArg) && $this->exprAnalyzer->isDynamicExpr($secondArg)) {
-            if ($firstArg instanceof Concat && ! $secondArg instanceof Concat) {
-                $args[0]->value = new Concat($firstArg, new String_(':'));
-                $args[0]->value = new Concat($args[0]->value, $secondArg);
-            } else {
-                $args[0]->value = new InterpolatedString([$firstArg, new InterpolatedStringPart(':'), $secondArg]);
-            }
+            // PHP adds the scheme to a hostname only if the port is passed separately
+            $uri = str_contains($firstArg->value, '://') ? $firstArg->value : 'ldap://' . $firstArg->value;
+            $args[0]->value = new String_($uri . ':' . $secondArg->value);
+        } elseif ($this->isDynamicUri($firstArg) && $this->exprAnalyzer->isDynamicExpr($secondArg)) {
+            $args[0]->value = new Concat(new Concat($firstArg, new String_(':')), $secondArg);
         } else {
             return null;
         }
@@ -98,5 +96,21 @@ CODE_SAMPLE
     public function provideMinPhpVersion(): int
     {
         return PhpVersion::PHP_83;
+    }
+
+    /**
+     * A single variable can be a hostname as well, and "hostname:389" is not a valid URI
+     */
+    private function isDynamicUri(Expr $expr): bool
+    {
+        if ($expr instanceof InterpolatedString) {
+            return array_any(
+                $expr->parts,
+                static fn (Node $part): bool => $part instanceof InterpolatedStringPart
+                    && str_contains($part->value, '://')
+            );
+        }
+
+        return $expr instanceof Concat;
     }
 }
