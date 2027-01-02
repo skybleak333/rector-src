@@ -6,12 +6,17 @@ declare(strict_types=1);
  * Benchmark for PrivatizeFinalClassPropertyRector::refactor().
  *
  * Measures the lookup of a child property in the methods of its parent class. Before, only
- * $this->name was compared by name. Now a fetch on any object is, e.g. $child->name.
+ * $this->name was compared by name. Now a fetch on any object is, e.g. $child->name, and a dynamic
+ * fetch on $this or static, e.g. $this->{$name}, counts as a use of any property.
  *
- * Three groups, each with final classes that extend one parent class full of property fetches:
- * - this fetch:   the parent uses other properties on $this
- * - object fetch: the parent uses other properties on another object, the newly compared case
- * - child write:  the parent writes the child properties on another object, they must stay protected
+ * Seven groups, each with final classes that extend one parent class full of property fetches:
+ * - this fetch:     the parent uses other properties on $this
+ * - object fetch:   the parent uses other properties on another object, the newly compared case
+ * - child write:    the parent writes the child properties on another object, they must stay protected
+ * - static fetch:   the parent uses other properties on static
+ * - dynamic object: the parent uses dynamic properties on another object, the search goes through all
+ * - dynamic this:   the parent uses dynamic properties on $this, child ones must stay protected
+ * - dynamic static: the parent uses dynamic properties on static, child ones must stay protected
  *
  * Run on both branches to compare:
  *   php bench/privatize_final_class_property_parent_lookup_bench.php
@@ -57,6 +62,10 @@ $groups = [
     'this fetch' => ['ThisFetch', '$this->other'],
     'object fetch' => ['ObjectFetch', '$object->other'],
     'child write' => ['ChildWrite', '$object->name'],
+    'static fetch' => ['StaticFetch', 'static::$other'],
+    'dynamic object' => ['DynamicObject', '$object->$other'],
+    'dynamic this' => ['DynamicThis', '$this->$other'],
+    'dynamic static' => ['DynamicStatic', 'static::$$other'],
 ];
 
 // all classes live in one file, as reflection only sees the first parsed file
@@ -162,7 +171,7 @@ foreach ($times as $group => $groupTimes) {
     sort($groupTimes);
 
     printf(
-        '  %-12s  changed per pass: %2d, CPU per pass: %.2f ms median, %.2f ms fastest%s',
+        '  %-14s  changed per pass: %2d, CPU per pass: %.2f ms median, %.2f ms fastest%s',
         $group,
         $changed[$group] / REPEAT,
         $groupTimes[intdiv(REPEAT, 2)] * 1000,
