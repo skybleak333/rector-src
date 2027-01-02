@@ -41,7 +41,7 @@ use Rector\RuleDoc\RuleDefinition;
 final class RemoveAlwaysTrueIfConditionRector extends AbstractRector
 {
     /**
-     * Functions that depend on runtime state (autoloading, eval(), loaded extensions, files on the disk).
+     * Functions that depend on runtime state (autoloading, eval(), loaded extensions, files on the disk, closed resources).
      * PHPStan may narrow their result to a constant true, but it can change at runtime,
      * so the condition must not be treated as always true.
      *
@@ -65,6 +65,7 @@ final class RemoveAlwaysTrueIfConditionRector extends AbstractRector
         'is_writable',
         'is_writeable',
         'is_executable',
+        'is_resource',
     ];
 
     public function __construct(

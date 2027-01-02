@@ -104,6 +104,11 @@ final readonly class RememberedCallAnalyzer
             return true;
         }
 
+        // pure for PHPStan, but the resource can be closed in the meantime
+        if ($callLike instanceof FuncCall && $functionLikeReflection->getName() === 'is_resource') {
+            return true;
+        }
+
         return ! $functionLikeReflection->hasSideEffects()->no();
     }
 
