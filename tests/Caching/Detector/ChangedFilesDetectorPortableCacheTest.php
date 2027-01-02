@@ -8,6 +8,7 @@ use FilesystemIterator;
 use Nette\Utils\FileSystem;
 use Rector\Caching\Cache;
 use Rector\Caching\Config\FileHashComputer;
+use Rector\Caching\Config\RuleHashComputer;
 use Rector\Caching\Detector\ChangedFilesDetector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\Configuration\Option;
@@ -72,6 +73,7 @@ final class ChangedFilesDetectorPortableCacheTest extends AbstractLazyTestCase
         // own cache directory, as the shared Cache service keeps whichever directory it was first built with
         $this->changedFilesDetector = new ChangedFilesDetector(
             $this->make(FileHashComputer::class),
+            $this->make(RuleHashComputer::class),
             new Cache(new FileCacheStorage($this->getCacheDirectory(), $this->make(SymfonyFilesystem::class))),
             $this->make(FileHasher::class),
             $this->make(FilePathHelper::class)

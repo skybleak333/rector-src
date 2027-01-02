@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Rector\Tests\Caching\Detector;
 
+use Nette\Utils\FileSystem;
 use Rector\Caching\Detector\ChangedFilesDetector;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodRector;
+use Rector\EarlyReturn\Rector\If_\RemoveAlwaysElseRector;
 use Rector\Testing\PHPUnit\AbstractLazyTestCase;
 
 final class ChangedFilesDetectorTest extends AbstractLazyTestCase
@@ -95,31 +98,54 @@ final class ChangedFilesDetectorTest extends AbstractLazyTestCase
 
     public function testCacheKeptWhenRuleRemoved(): void
     {
-        $filePath = $this->cacheFileUnderRules(['Rector\\RuleA', 'Rector\\RuleB']);
+        $filePath = $this->cacheFileUnderRules([RemoveAlwaysElseRector::class, RemoveUnusedPrivateMethodRector::class]);
 
         // removing a rule means strictly less work, cache stays valid
-        $this->applyRules(['Rector\\RuleA']);
+        $this->applyRules([RemoveAlwaysElseRector::class]);
 
         $this->assertFalse($this->changedFilesDetector->hasFileChanged($filePath));
     }
 
     public function testCacheClearedWhenRuleAdded(): void
     {
-        $filePath = $this->cacheFileUnderRules(['Rector\\RuleA']);
+        $filePath = $this->cacheFileUnderRules([RemoveAlwaysElseRector::class]);
 
         // adding a rule may refactor files that were clean so far, cache must drop
-        $this->applyRules(['Rector\\RuleA', 'Rector\\RuleB']);
+        $this->applyRules([RemoveAlwaysElseRector::class, RemoveUnusedPrivateMethodRector::class]);
 
         $this->assertTrue($this->changedFilesDetector->hasFileChanged($filePath));
     }
 
+    public function testCacheClearedWhenRuleCodeChanged(): void
+    {
+        $ruleClass = 'ChangingRule' . bin2hex(random_bytes(6));
+        $ruleFilePath = sys_get_temp_dir() . '/' . $ruleClass . '.php';
+
+        FileSystem::write($ruleFilePath, sprintf('<?php final class %s {}', $ruleClass), null);
+        require_once $ruleFilePath;
+
+        try {
+            $filePath = $this->cacheFileUnderRules([$ruleClass]);
+
+            $this->applyRules([$ruleClass]);
+            $this->assertFalse($this->changedFilesDetector->hasFileChanged($filePath));
+
+            // the same rule name, but the new code may refactor files that were clean so far, cache must drop
+            FileSystem::write($ruleFilePath, sprintf('<?php final class %s { /* new code */ }', $ruleClass), null);
+            $this->applyRules([$ruleClass]);
+            $this->assertTrue($this->changedFilesDetector->hasFileChanged($filePath));
+        } finally {
+            FileSystem::delete($ruleFilePath);
+        }
+    }
+
     public function testCacheKeptWhenSkipAdded(): void
     {
-        SimpleParameterProvider::setParameter(Option::SKIP, ['Rector\\RuleA']);
-        $filePath = $this->cacheFileUnderRules(['Rector\\RuleA', 'Rector\\RuleB']);
+        SimpleParameterProvider::setParameter(Option::SKIP, [RemoveAlwaysElseRector::class]);
+        $filePath = $this->cacheFileUnderRules([RemoveAlwaysElseRector::class, RemoveUnusedPrivateMethodRector::class]);
 
         // adding a skip means strictly less work, cache stays valid
-        SimpleParameterProvider::setParameter(Option::SKIP, ['Rector\\RuleA', 'Rector\\RuleB']);
+        SimpleParameterProvider::setParameter(Option::SKIP, [RemoveAlwaysElseRector::class, RemoveUnusedPrivateMethodRector::class]);
         $this->snapshotConfiguration();
 
         $this->assertFalse($this->changedFilesDetector->hasFileChanged($filePath));
@@ -127,11 +153,11 @@ final class ChangedFilesDetectorTest extends AbstractLazyTestCase
 
     public function testCacheClearedWhenSkipRemoved(): void
     {
-        SimpleParameterProvider::setParameter(Option::SKIP, ['Rector\\RuleA', 'Rector\\RuleB']);
-        $filePath = $this->cacheFileUnderRules(['Rector\\RuleA', 'Rector\\RuleB']);
+        SimpleParameterProvider::setParameter(Option::SKIP, [RemoveAlwaysElseRector::class, RemoveUnusedPrivateMethodRector::class]);
+        $filePath = $this->cacheFileUnderRules([RemoveAlwaysElseRector::class, RemoveUnusedPrivateMethodRector::class]);
 
         // removing a skip re-enables transformations, cache must drop
-        SimpleParameterProvider::setParameter(Option::SKIP, ['Rector\\RuleA']);
+        SimpleParameterProvider::setParameter(Option::SKIP, [RemoveAlwaysElseRector::class]);
         $this->snapshotConfiguration();
 
         $this->assertTrue($this->changedFilesDetector->hasFileChanged($filePath));
@@ -139,8 +165,8 @@ final class ChangedFilesDetectorTest extends AbstractLazyTestCase
 
     public function testCacheClearedWhenSkipRemovedAfterClearCacheRun(): void
     {
-        SimpleParameterProvider::setParameter(Option::SKIP, ['Rector\\RuleA']);
-        $this->applyRules(['Rector\\RuleA', 'Rector\\RuleB']);
+        SimpleParameterProvider::setParameter(Option::SKIP, [RemoveAlwaysElseRector::class]);
+        $this->applyRules([RemoveAlwaysElseRector::class, RemoveUnusedPrivateMethodRector::class]);
 
         // --clear-cache wipes the cache after the configuration snapshot was stored
         $this->changedFilesDetector->clear();
@@ -160,7 +186,7 @@ final class ChangedFilesDetectorTest extends AbstractLazyTestCase
     public function testCacheClearedWhenOutputAffectingParameterChanged(): void
     {
         SimpleParameterProvider::setParameter(Option::FILE_EXTENSIONS, ['php']);
-        $filePath = $this->cacheFileUnderRules(['Rector\\RuleA']);
+        $filePath = $this->cacheFileUnderRules([RemoveAlwaysElseRector::class]);
 
         SimpleParameterProvider::setParameter(Option::FILE_EXTENSIONS, ['php', 'phtml']);
         $this->snapshotConfiguration();

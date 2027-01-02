@@ -6,6 +6,7 @@ namespace Rector\Caching\Detector;
 
 use Rector\Caching\Cache;
 use Rector\Caching\Config\FileHashComputer;
+use Rector\Caching\Config\RuleHashComputer;
 use Rector\Caching\Enum\CacheKey;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
 use Rector\FileSystem\FilePathHelper;
@@ -35,6 +36,7 @@ final class ChangedFilesDetector
 
     public function __construct(
         private readonly FileHashComputer $fileHashComputer,
+        private readonly RuleHashComputer $ruleHashComputer,
         private readonly Cache $cache,
         private readonly FileHasher $fileHasher,
         private readonly FilePathHelper $filePathHelper
@@ -186,7 +188,8 @@ final class ChangedFilesDetector
 
         return [
             'hash' => $this->fileHashComputer->compute($filePath),
-            'rules' => $this->hashEach($directionalParameters['rules']),
+            // a rule with changed code or package version counts as an added one
+            'rules' => array_map($this->ruleHashComputer->compute(...), $directionalParameters['rules']),
             'sets' => $this->hashEach($directionalParameters['sets']),
             'skip' => $this->hashEach($directionalParameters['skip']),
         ];
@@ -241,7 +244,7 @@ final class ChangedFilesDetector
             return true;
         }
 
-        // a rule or set was added → files clean so far may now be refactored
+        // a rule or set was added, or a rule changed → files clean so far may now be refactored
         if ($this->hasAddedEntry($oldSnapshot['rules'] ?? [], $newSnapshot['rules'])) {
             return true;
         }
