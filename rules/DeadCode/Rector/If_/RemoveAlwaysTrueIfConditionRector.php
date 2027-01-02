@@ -233,7 +233,7 @@ CODE_SAMPLE
     }
 
     /**
-     * The included file shares the variables of the current scope, so it can change them
+     * The included file, eval() and extract() share the variables of the current scope, so they can change them
      */
     private function isVariableChangedByInclude(If_ $if, Expr $expr): bool
     {
@@ -247,7 +247,7 @@ CODE_SAMPLE
 
         // a new node has no position, so its scope is not known
         return $if->getStartTokenPos() < 0
-            && preg_match('#\b(include|require)(_once)?\b#i', $this->getFile()->getFileContent()) === 1;
+            && preg_match('#\b((include|require)(_once)?|eval|extract)\b#i', $this->getFile()->getFileContent()) === 1;
     }
 
     private function hasThisInstanceof(Expr $expr): bool

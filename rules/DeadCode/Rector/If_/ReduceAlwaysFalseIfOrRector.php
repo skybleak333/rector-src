@@ -15,6 +15,7 @@ use PHPStan\Analyser\MutatingScope;
 use PHPStan\Reflection\Native\NativeFunctionReflection;
 use Rector\DeadCode\NodeAnalyzer\RememberedCallAnalyzer;
 use Rector\DeadCode\NodeAnalyzer\SafeLeftTypeBooleanAndOrAnalyzer;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
@@ -100,6 +101,12 @@ CODE_SAMPLE
         }
 
         if ($this->rememberedCallAnalyzer->hasVariableOfRememberedCall($node, $booleanOr->left)) {
+            return null;
+        }
+
+        // the included file, eval() and extract() share the variables of the current scope, so they can change them
+        if ($node->getAttribute(AttributeKey::IS_IN_SCOPE_WITH_INCLUDE, false)
+            && $this->betterNodeFinder->hasInstancesOf($booleanOr->left, [Variable::class])) {
             return null;
         }
 

@@ -123,7 +123,7 @@ final class AttributeKey
     public const string LOOP_ASSIGNED_VARIABLE_NAMES = 'loop_assigned_variable_names';
 
     /**
-     * The if shares its variables with an included file, that can change them
+     * The if shares its variables with an included file, eval() or extract(), that can change them
      */
     public const string IS_IN_SCOPE_WITH_INCLUDE = 'is_in_scope_with_include';
 

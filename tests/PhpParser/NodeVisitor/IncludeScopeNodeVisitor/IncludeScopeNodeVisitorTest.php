@@ -57,6 +57,9 @@ final class IncludeScopeNodeVisitorTest extends TestCase
             'function run() { include "a.php"; $b = function () { if ($a) {} }; if ($a) {} }',
             [false, true],
         ];
+        yield 'eval' => ['function run() { eval($code); if ($a) {} }', [true]];
+        yield 'extract' => ['function run() { @\EXTRACT($options); if ($a) {} }', [true]];
+        yield 'extract method' => ['function run() { $zip->extract($path); if ($a) {} }', [false]];
         yield 'outside of functions' => ['include "a.php"; function run() { if ($a) {} } if ($a) {}', [false, true]];
     }
 }
